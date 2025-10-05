@@ -11,9 +11,9 @@ class TankGame:
         self.canvas = tk.Canvas(self.root, width=800, height=600, bg='lightgreen')
         self.canvas.pack()
 
-        # Добавляем препятствия в canvas для доступа из других классов
+        # Создаем ссылку на игру в canvas
+        self.canvas.game = self
         self.canvas.obstacles = []
-        self.canvas.master = self
 
         # Создание препятствий
         self.create_obstacles()
@@ -46,58 +46,61 @@ class TankGame:
                                                    font=("Arial", 12),
                                                    fill="darkblue")
 
-        # Флаг работы игры (но НЕ запускаем game_loop здесь!)
-        self.game_loop_running = False
+        # Флаг работы игры
+        self.game_loop_running = True
 
     def run(self):
-        """Запускает главный цикл игры"""
-        try:
-            self.game_loop_running = True
-            self.game_loop()
-            self.root.mainloop()
-        except Exception as e:
-            # Игнорируем все ошибки при закрытии
-            if "destroy" in str(e) or "children" in str(e):
-                pass
-            else:
-                raise e
+        # Простой обработчик закрытия
+        self.root.protocol("WM_DELETE_WINDOW", self.safe_close)
+
+        # ЗАПУСКАЕМ ИГРОВОЙ ЦИКЛ СРАЗУ
+        self.game_loop()
+
+        # Запускаем главный цикл
+        self.root.mainloop()
+
+    def safe_close(self):
+        """Безопасное закрытие игры"""
+        self.game_loop_running = False
+        self.root.destroy()
 
     def game_loop(self):
         """Основной игровой цикл"""
-        # Проверяем, существует ли еще canvas и окно
-        try:
-            if not self.root.winfo_exists():
-                return
-        except:
-            return
-
         if not self.game_loop_running:
             return
 
-        # Обработка движения игрока
-        if 'a' in self.keys_pressed:
-            self.player_tank.move("left")
-        if 'd' in self.keys_pressed:
-            self.player_tank.move("right")
-        if 'w' in self.keys_pressed:
-            self.player_tank.move("up")
-        if 's' in self.keys_pressed:
-            self.player_tank.move("down")
-        if 'space' in self.keys_pressed:
-            if len(self.player_tank.bullets) < 3:
-                self.player_tank.shoot()
-            self.keys_pressed.discard('space')
+        try:
+            if not self.root.winfo_exists():
+                return
 
-        # ИИ компьютера
-        self.computer_tank.ai_move(self.player_tank)
+            # Обработка движения игрока
+            if 'a' in self.keys_pressed or 'A' in self.keys_pressed:
+                self.player_tank.move("left")
+            if 'd' in self.keys_pressed or 'D' in self.keys_pressed:
+                self.player_tank.move("right")
+            if 'w' in self.keys_pressed or 'W' in self.keys_pressed:
+                self.player_tank.move("up")
+            if 's' in self.keys_pressed or 'S' in self.keys_pressed:
+                self.player_tank.move("down")
+            if 'space' in self.keys_pressed:
+                if len(self.player_tank.bullets) < 3:
+                    bullet = self.player_tank.shoot()
+                self.keys_pressed.discard('space')
 
-        # Проверка столкновений
-        self.check_collisions()
+            # ИИ компьютера
+            self.computer_tank.ai_move(self.player_tank)
 
-        # Продолжение игрового цикла
-        if self.game_loop_running:
-            self.root.after(30, self.game_loop)
+            # Проверка столкновений
+            self.check_collisions()
 
+            # Продолжение игрового цикла
+            if self.game_loop_running:
+                self.root.after(30, self.game_loop)
+
+        except Exception as e:
+            print(f"Ошибка в игровом цикле: {e}")
+            import traceback
+            traceback.print_exc()
     def create_tank_in_area(self, is_player=True):
         """Создает танк в указанной области без пересечения с препятствиями"""
         max_attempts = 50  # Максимальное количество попыток найти свободное место
@@ -140,7 +143,11 @@ class TankGame:
         return False
 
     def get_current_time(self):
-        return self.root.tk.call('clock', 'milliseconds') - self.start_time
+        """Возвращает текущее время в миллисекундах"""
+        try:
+            return self.root.tk.call('clock', 'milliseconds') - self.start_time
+        except:
+            return 0
 
     def create_obstacles(self):
         # Создание случайных препятствий
@@ -175,29 +182,43 @@ class TankGame:
             self.canvas.obstacles.append(obstacle)
 
     def setup_controls(self):
-        self.root.bind('<KeyPress>', self.key_press)
-        self.root.bind('<KeyRelease>', self.key_release)
-
-        # Явная привязка конкретных клавиш
-        self.root.bind('a', lambda e: self.key_press_special('a'))
-        self.root.bind('d', lambda e: self.key_press_special('d'))
-        self.root.bind('w', lambda e: self.key_press_special('w'))
-        self.root.bind('s', lambda e: self.key_press_special('s'))
-        self.root.bind('<space>', lambda e: self.key_press_special('space'))
-
-        self.root.bind('<KeyRelease-a>', lambda e: self.key_release_special('a'))
-        self.root.bind('<KeyRelease-d>', lambda e: self.key_release_special('d'))
-        self.root.bind('<KeyRelease-w>', lambda e: self.key_release_special('w'))
-        self.root.bind('<KeyRelease-s>', lambda e: self.key_release_special('s'))
-        self.root.bind('<KeyRelease-space>', lambda e: self.key_release_special('space'))
-
-        self.root.focus_set()
+        """Настройка управления"""
         self.keys_pressed = set()
 
+        # Привязываем все клавиши через стандартные обработчики
+        self.root.bind('<KeyPress>', self.on_key_press)
+        self.root.bind('<KeyRelease>', self.on_key_release)
+
+        # Фокус на окно для получения событий клавиатуры
+        self.root.focus_set()
+
+
+    def on_key_press(self, event):
+        """Обработка нажатия клавиш"""
+        key = event.keysym
+        # Приводим к нижнему регистру для WASD
+        if key in ['A', 'D', 'W', 'S']:
+            key = key.lower()
+
+
+        self.keys_pressed.add(key)
+
+    def on_key_release(self, event):
+        """Обработка отпускания клавиш"""
+        key = event.keysym
+        # Приводим к нижнему регистру для WASD
+        if key in ['A', 'D', 'W', 'S']:
+            key = key.lower()
+
+        if key in self.keys_pressed:
+            self.keys_pressed.remove(key)
+
     def key_press_special(self, key):
+        """Обработка нажатия специальных клавиш"""
         self.keys_pressed.add(key)
 
     def key_release_special(self, key):
+        """Обработка отпускания специальных клавиш"""
         if key in self.keys_pressed:
             self.keys_pressed.remove(key)
 

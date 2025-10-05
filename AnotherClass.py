@@ -29,6 +29,8 @@ class Tank:
         self.gun = canvas.create_line(x, y, x + 20, y, width=3, fill=color)
 
     def move(self, direction):
+
+
         if direction == "left":
             self.direction = 180
         elif direction == "right":
@@ -50,6 +52,7 @@ class Tank:
             self.y = max(20, min(580, new_y))
 
         self.update_position()
+
 
     def check_obstacle_collision(self, x, y):
         """Проверка столкновения с препятствиями"""
@@ -87,7 +90,8 @@ class Tank:
             pass
 
     def shoot(self):
-        current_time = self.canvas.master.get_current_time()
+        # Используем game вместо master
+        current_time = self.canvas.game.get_current_time()
         if current_time - self.last_shot_time > self.shot_cooldown:
             self.last_shot_time = current_time
             bullet_speed = 7
@@ -100,80 +104,114 @@ class Tank:
         return None
 
     def calculate_angle_to_target(self, target_x, target_y):
-        # Вычисление угла к цели
-        dx = target_x - self.x
-        dy = self.y - target_y  # инвертируем Y
-        angle = degrees(atan2(dy, dx))
-        return angle % 360
+        """Вычисление угла к цели"""
+        try:
+            dx = target_x - self.x
+            dy = target_y - self.y
+
+            # Вычисляем угол в радианах, затем переводим в градусы
+            angle_rad = atan2(dy, dx)
+            angle_deg = degrees(angle_rad)
+
+            # Нормализуем угол от 0 до 360
+            if angle_deg < 0:
+                angle_deg += 360
+
+            return angle_deg
+        except:
+            return 0
 
     def ai_decision(self, player_tank):
-        current_time = self.canvas.master.get_current_time()
+        if not self.is_computer:
+            return "stay"
 
-        # Если текущее действие еще длится, продолжаем его
-        if (self.current_action and
-                current_time - self.last_decision_time < self.action_duration):
-            return self.current_action
+        try:
+            current_time = self.canvas.game.get_current_time()
 
-        self.last_decision_time = current_time
+            # Если текущее действие еще длится, продолжаем его
+            if (self.current_action and
+                    current_time - self.last_decision_time < self.action_duration):
+                return self.current_action
 
-        # Вычисление расстояния до игрока
-        distance = ((self.x - player_tank.x) ** 2 + (self.y - player_tank.y) ** 2) ** 0.5
+            self.last_decision_time = current_time
 
-        # Вычисление угла к игроку
-        target_angle = self.calculate_angle_to_target(player_tank.x, player_tank.y)
+            # Вычисление расстояния до игрока
+            distance = ((self.x - player_tank.x) ** 2 + (self.y - player_tank.y) ** 2) ** 0.5
 
-        # Разница между текущим направлением и нужным
-        angle_diff = (target_angle - self.direction + 180) % 360 - 180
+            # Вычисление угла к игроку
+            target_angle = self.calculate_angle_to_target(player_tank.x, player_tank.y)
 
-        actions = []
+            # Разница между текущим направлением и нужным
+            angle_diff = (target_angle - self.direction + 180) % 360 - 180
 
-        # Решение о стрельбе
-        if (abs(angle_diff) < 30 and distance < 300 and
-                len(self.bullets) < 2 and random.random() < 0.3):
-            actions.append("shoot")
+            actions = []
 
-        # Решение о движении
-        if distance > 200:  # Если далеко - приближаемся
-            if abs(angle_diff) > 45:
-                # Сначала поворачиваемся к цели
-                if angle_diff > 0:
-                    actions.append("right")
+            # Решение о стрельбе - повысим вероятность
+            if (abs(angle_diff) < 45 and distance < 400 and
+                    len(self.bullets) < 2 and random.random() < 0.5):  # Увеличили вероятность до 0.5
+                actions.append("shoot")
+
+            # Решение о движении
+            if distance > 250:  # Если далеко - приближаемся
+                if abs(angle_diff) > 30:  # Уменьшили порог для поворота
+                    # Сначала поворачиваемся к цели
+                    if angle_diff > 0:
+                        actions.append("right")
+                    else:
+                        actions.append("left")
                 else:
-                    actions.append("left")
-            else:
-                # Двигаемся вперед
-                actions.append("up")
-        else:  # Если близко - маневрируем
-            move_choice = random.choice(["up", "down", "left", "right", "stay"])
-            if move_choice != "stay":
+                    # Двигаемся вперед
+                    actions.append("up")
+            else:  # Если близко - маневрируем
+                move_choice = random.choice(["up", "down", "left", "right"])
                 actions.append(move_choice)
 
-            # Иногда отступаем
-            if distance < 100 and random.random() < 0.4:
-                actions.append("down")
+                # Чаще отступаем
+                if distance < 150 and random.random() < 0.6:
+                    actions.append("down")
 
-        # Установка длительности действия
-        self.action_duration = random.randint(300, 1500)
-        self.current_action = actions[0] if actions else "stay"
+            # Всегда добавляем "stay" как запасной вариант
+            actions.append("stay")
 
-        return self.current_action
+            # Выбираем случайное действие из доступных
+            chosen_action = random.choice(actions)
+
+            # Установка длительности действия
+            self.action_duration = random.randint(500, 2000)  # Увеличили длительность
+            self.current_action = chosen_action
+
+
+            return chosen_action
+
+        except Exception as e:
+            print(f"Ошибка в ИИ: {e}")
+            return "stay"
 
     def ai_move(self, player_tank):
         if not self.is_computer:
             return
 
-        action = self.ai_decision(player_tank)
+        try:
+            action = self.ai_decision(player_tank)
 
-        if action == "left":
-            self.move("left")
-        elif action == "right":
-            self.move("right")
-        elif action == "up":
-            self.move("up")
-        elif action == "down":
-            self.move("down")
-        elif action == "shoot":
-            self.shoot()
+            if action and action != "stay":
+
+
+                if action == "left":
+                    self.move("left")
+                elif action == "right":
+                    self.move("right")
+                elif action == "up":
+                    self.move("up")
+                elif action == "down":
+                    self.move("down")
+                elif action == "shoot":
+                    bullet = self.shoot()
+
+
+
+        except Exception as e:
+            print(f"Ошибка в движении ИИ: {e}")
 
 
 class Bullet:
