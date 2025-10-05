@@ -4,16 +4,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="d589ae95-6e61-46d8-948b-7d91e614144c" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/FirstGameTkinter.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/AnotherClass.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/GameTankClass.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/Imports.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
+    <list default="true" id="d589ae95-6e61-46d8-948b-7d91e614144c" name="Changes" comment="Первая пробная версия">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/AnotherClass.py" beforeDir="false" afterPath="$PROJECT_DIR$/AnotherClass.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -67,6 +61,23 @@
       <option name="presentableId" value="Default" />
       <updated>1759565669511</updated>
     </task>
+    <task id="LOCAL-00001" summary="Первая пробная версия">
+      <option name="closed" value="true" />
+      <created>1759665722684</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1759665722684</updated>
+    </task>
+    <task id="LOCAL-00002" summary="Первая пробная версия">
+      <option name="closed" value="true" />
+      <created>1759665756922</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1759665756922</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -79,5 +90,9 @@
         </entry>
       </map>
     </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Первая пробная версия" />
+    <option name="LAST_COMMIT_MESSAGE" value="Первая пробная версия" />
   </component>
 </project>

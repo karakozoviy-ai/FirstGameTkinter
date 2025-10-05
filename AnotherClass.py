@@ -52,25 +52,39 @@ class Tank:
         self.update_position()
 
     def check_obstacle_collision(self, x, y):
-        # Проверка столкновения с препятствиями
-        for obstacle in self.canvas.obstacles:
-            coords = self.canvas.coords(obstacle)
-            if (x - self.width // 2 < coords[2] and x + self.width // 2 > coords[0] and
-                    y - self.height // 2 < coords[3] and y + self.height // 2 > coords[1]):
-                return True
-        return False
+        """Проверка столкновения с препятствиями"""
+        try:
+            # Проверяем, существует ли canvas
+            if not self.canvas.winfo_exists():
+                return False
+
+            for obstacle in self.canvas.obstacles:
+                coords = self.canvas.coords(obstacle)
+                if (x - self.width // 2 < coords[2] and x + self.width // 2 > coords[0] and
+                        y - self.height // 2 < coords[3] and y + self.height // 2 > coords[1]):
+                    return True
+            return False
+        except:
+            return False
 
     def update_position(self):
-        # Обновление позиции корпуса
-        self.canvas.coords(self.body,
-                           self.x - self.width // 2, self.y - self.height // 2,
-                           self.x + self.width // 2, self.y + self.height // 2)
+        """Обновление позиции танка"""
+        try:
+            if not self.canvas.winfo_exists():
+                return
 
-        # Обновление позиции пушки
-        gun_length = 20
-        gun_x = self.x + gun_length * cos(radians(self.direction))
-        gun_y = self.y - gun_length * sin(radians(self.direction))
-        self.canvas.coords(self.gun, self.x, self.y, gun_x, gun_y)
+            # Обновление позиции корпуса
+            self.canvas.coords(self.body,
+                               self.x - self.width // 2, self.y - self.height // 2,
+                               self.x + self.width // 2, self.y + self.height // 2)
+
+            # Обновление позиции пушки
+            gun_length = 20
+            gun_x = self.x + gun_length * cos(radians(self.direction))
+            gun_y = self.y - gun_length * sin(radians(self.direction))
+            self.canvas.coords(self.gun, self.x, self.y, gun_x, gun_y)
+        except:
+            pass
 
     def shoot(self):
         current_time = self.canvas.master.get_current_time()
@@ -175,26 +189,33 @@ class Bullet:
                                      fill=color)
 
     def move(self):
-        dx = self.speed * cos(radians(self.direction))
-        dy = -self.speed * sin(radians(self.direction))
-
-        self.x += dx
-        self.y += dy
-        self.canvas.coords(self.id,
-                           self.x - self.radius, self.y - self.radius,
-                           self.x + self.radius, self.y + self.radius)
-
-        # Проверка столкновения с препятствиями
-        for obstacle in self.canvas.obstacles:
-            coords = self.canvas.coords(obstacle)
-            if (self.x > coords[0] and self.x < coords[2] and
-                    self.y > coords[1] and self.y < coords[3]):
-                self.canvas.delete(self.id)
+        try:
+            # Проверяем, существует ли canvas
+            if not self.canvas.winfo_exists():
                 return False
 
-        # Проверка выхода за границы
-        if (self.x < 0 or self.x > 800 or
-                self.y < 0 or self.y > 600):
-            self.canvas.delete(self.id)
+            dx = self.speed * cos(radians(self.direction))
+            dy = -self.speed * sin(radians(self.direction))
+
+            self.x += dx
+            self.y += dy
+            self.canvas.coords(self.id,
+                               self.x - self.radius, self.y - self.radius,
+                               self.x + self.radius, self.y + self.radius)
+
+            # Проверка столкновения с препятствиями
+            for obstacle in self.canvas.obstacles:
+                coords = self.canvas.coords(obstacle)
+                if (self.x > coords[0] and self.x < coords[2] and
+                        self.y > coords[1] and self.y < coords[3]):
+                    self.canvas.delete(self.id)
+                    return False
+
+            # Проверка выхода за границы
+            if (self.x < 0 or self.x > 800 or
+                    self.y < 0 or self.y > 600):
+                self.canvas.delete(self.id)
+                return False
+            return True
+        except:
             return False
-        return True

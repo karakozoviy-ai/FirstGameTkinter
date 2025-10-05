@@ -1,6 +1,7 @@
 from Imports import *
 from AnotherClass import *
 
+
 class TankGame:
     def __init__(self):
         self.root = tk.Tk()
@@ -18,17 +19,12 @@ class TankGame:
         self.create_obstacles()
 
         # Создание танков
-        self.tank1 = Tank(self.canvas, 100, 100, 'blue',
-                          ['a', 'd', 'w', 's', 'space'])
-
-        self.tank2 = Tank(self.canvas, 700, 500, 'red',
-                          ['Left', 'Right', 'Up', 'Down', 'Return'],
-                          is_computer=True)
-
+        self.tank1 = self.create_tank_in_area(is_player=True)
+        self.tank2 = self.create_tank_in_area(is_player=False)
 
         self.tanks = [self.tank1, self.tank2]
-        self.player_tank = self.tank1  # танк игрока
-        self.computer_tank = self.tank2  # танк компьютера
+        self.player_tank = self.tank1
+        self.computer_tank = self.tank2
 
         # Время начала игры
         self.start_time = self.root.tk.call('clock', 'milliseconds')
@@ -50,8 +46,98 @@ class TankGame:
                                                    font=("Arial", 12),
                                                    fill="darkblue")
 
-        # Игровой цикл
-        self.game_loop()
+        # Флаг работы игры (но НЕ запускаем game_loop здесь!)
+        self.game_loop_running = False
+
+    def run(self):
+        """Запускает главный цикл игры"""
+        try:
+            self.game_loop_running = True
+            self.game_loop()
+            self.root.mainloop()
+        except Exception as e:
+            # Игнорируем все ошибки при закрытии
+            if "destroy" in str(e) or "children" in str(e):
+                pass
+            else:
+                raise e
+
+    def game_loop(self):
+        """Основной игровой цикл"""
+        # Проверяем, существует ли еще canvas и окно
+        try:
+            if not self.root.winfo_exists():
+                return
+        except:
+            return
+
+        if not self.game_loop_running:
+            return
+
+        # Обработка движения игрока
+        if 'a' in self.keys_pressed:
+            self.player_tank.move("left")
+        if 'd' in self.keys_pressed:
+            self.player_tank.move("right")
+        if 'w' in self.keys_pressed:
+            self.player_tank.move("up")
+        if 's' in self.keys_pressed:
+            self.player_tank.move("down")
+        if 'space' in self.keys_pressed:
+            if len(self.player_tank.bullets) < 3:
+                self.player_tank.shoot()
+            self.keys_pressed.discard('space')
+
+        # ИИ компьютера
+        self.computer_tank.ai_move(self.player_tank)
+
+        # Проверка столкновений
+        self.check_collisions()
+
+        # Продолжение игрового цикла
+        if self.game_loop_running:
+            self.root.after(30, self.game_loop)
+
+    def create_tank_in_area(self, is_player=True):
+        """Создает танк в указанной области без пересечения с препятствиями"""
+        max_attempts = 50  # Максимальное количество попыток найти свободное место
+
+        for attempt in range(max_attempts):
+            if is_player:
+                # Игрок - левая половина экрана
+                x = random.randint(50, 400 - 25)
+                y = random.randint(50, 550)
+                color = 'blue'
+                controls = ['a', 'd', 'w', 's', 'space']
+            else:
+                # Компьютер - правая половина экрана
+                x = random.randint(400 + 25, 750)
+                y = random.randint(50, 550)
+                color = 'red'
+                controls = ['Left', 'Right', 'Up', 'Down', 'Return']
+
+            # Проверяем, не пересекается ли позиция с препятствиями
+            if not self.check_position_collision(x, y, 25):  # 25 - радиус танка
+                return Tank(self.canvas, x, y, color, controls, is_computer=not is_player)
+
+        # Если не нашли свободное место после всех попыток, используем дефолтные позиции
+        if is_player:
+            return Tank(self.canvas, 100, 100, 'blue', ['a', 'd', 'w', 's', 'space'])
+        else:
+            return Tank(self.canvas, 700, 500, 'red', ['Left', 'Right', 'Up', 'Down', 'Return'], is_computer=True)
+
+    def check_position_collision(self, x, y, radius):
+        """Проверяет, пересекается ли позиция с каким-либо препятствием"""
+        for obstacle in self.canvas.obstacles:
+            coords = self.canvas.coords(obstacle)
+            # Проверяем пересечение круга (танк) с прямоугольником (препятствие)
+            closest_x = max(coords[0], min(x, coords[2]))
+            closest_y = max(coords[1], min(y, coords[3]))
+
+            distance = ((x - closest_x) ** 2 + (y - closest_y) ** 2) ** 0.5
+            if distance < radius:
+                return True
+        return False
 
     def get_current_time(self):
         return self.root.tk.call('clock', 'milliseconds') - self.start_time
@@ -161,56 +247,32 @@ class TankGame:
                             return
 
     def respawn_tank(self, tank):
-        # Перемещение танка в случайную позицию
-        for _ in range(20):  # пробуем несколько раз найти свободное место
-            new_x = random.randint(50, 750)
-            new_y = random.randint(50, 550)
+        """Перемещает танк в случайную позицию в своей половине экрана"""
+        is_player = (tank == self.player_tank)
 
-            # Временно перемещаем танк для проверки
-            old_x, old_y = tank.x, tank.y
-            tank.x, tank.y = new_x, new_y
+        for attempt in range(20):
+            if is_player:
+                # Игрок - левая половина экрана
+                new_x = random.randint(50, 400 - 25)
+                new_y = random.randint(50, 550)
+            else:
+                # Компьютер - правая половина экрана
+                new_x = random.randint(400 + 25, 750)
+                new_y = random.randint(50, 550)
 
-            # Проверка, что новая позиция не пересекается с препятствиями
-            if not tank.check_obstacle_collision(new_x, new_y):
+            # Проверяем, что позиция свободна
+            if not self.check_position_collision(new_x, new_y, 25):
+                tank.x = new_x
+                tank.y = new_y
                 tank.update_position()
                 return
 
-            # Если позиция занята, возвращаем старые координаты и пробуем снова
-            tank.x, tank.y = old_x, old_y
-
-        # Если не нашли свободное место, ставим в угол
-        tank.x, tank.y = 50, 50
+        # Если не нашли свободное место, используем крайние позиции
+        if is_player:
+            tank.x, tank.y = 50, 50
+        else:
+            tank.x, tank.y = 750, 550
         tank.update_position()
-
-    def game_loop(self):
-        # Обработка движения игрока
-        controls = self.player_tank.controls
-
-        # Используем прямое сравнение с keys_pressed
-        if 'a' in self.keys_pressed:  # влево
-            self.player_tank.move("left")
-        if 'd' in self.keys_pressed:  # вправо
-            self.player_tank.move("right")
-        if 'w' in self.keys_pressed:  # вверх
-            self.player_tank.move("up")
-        if 's' in self.keys_pressed:  # вниз
-            self.player_tank.move("down")
-        if 'space' in self.keys_pressed:  # стрелять
-            if len(self.player_tank.bullets) < 3:
-                self.player_tank.shoot()
-            self.keys_pressed.discard('space')
-
-        # ИИ компьютера
-        self.computer_tank.ai_move(self.player_tank)
-
-        # Проверка столкновений
-        self.check_collisions()
-
-        # Продолжение игрового цикла
-        self.root.after(30, self.game_loop)
-
-    def run(self):
-        self.root.mainloop()
 
 
 # Запуск игры
