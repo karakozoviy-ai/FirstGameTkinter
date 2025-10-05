@@ -4,9 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="d589ae95-6e61-46d8-948b-7d91e614144c" name="Changes" comment="Доработан ИИ, следующее буду заниматься раскладкой на клавиатуре">
-      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
-    </list>
+    <list default="true" id="d589ae95-6e61-46d8-948b-7d91e614144c" name="Changes" comment="Все готово, осталось только exe сделать" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -116,7 +114,15 @@
       <option name="project" value="LOCAL" />
       <updated>1759675523358</updated>
     </task>
-    <option name="localTasksCounter" value="8" />
+    <task id="LOCAL-00008" summary="Все готово, осталось только exe сделать">
+      <option name="closed" value="true" />
+      <created>1759676060138</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1759676060138</updated>
+    </task>
+    <option name="localTasksCounter" value="9" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -137,6 +143,7 @@
     <MESSAGE value="Добавлен ИИ врагу, пока что он 1" />
     <MESSAGE value="Много врагов, изменена логика побед и поражений, буду дорабатывать ИИ" />
     <MESSAGE value="Доработан ИИ, следующее буду заниматься раскладкой на клавиатуре" />
-    <option name="LAST_COMMIT_MESSAGE" value="Доработан ИИ, следующее буду заниматься раскладкой на клавиатуре" />
+    <MESSAGE value="Все готово, осталось только exe сделать" />
+    <option name="LAST_COMMIT_MESSAGE" value="Все готово, осталось только exe сделать" />
   </component>
 </project>
