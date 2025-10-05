@@ -20,11 +20,16 @@ class TankGame:
 
         # Создание танков
         self.tank1 = self.create_tank_in_area(is_player=True)
-        self.tank2 = self.create_tank_in_area(is_player=False)
 
-        self.tanks = [self.tank1, self.tank2]
+        # Создаем 5 вражеских танков
+        self.enemy_tanks = []
+        for i in range(5):
+            enemy_tank = self.create_tank_in_area(is_player=False)
+            self.enemy_tanks.append(enemy_tank)
+
+        # Все танки в одном списке для удобства
+        self.tanks = [self.tank1] + self.enemy_tanks
         self.player_tank = self.tank1
-        self.computer_tank = self.tank2
 
         # Время начала игры
         self.start_time = self.root.tk.call('clock', 'milliseconds')
@@ -74,60 +79,79 @@ class TankGame:
                 return
 
             # Обработка движения игрока
-            if 'a' in self.keys_pressed or 'A' in self.keys_pressed:
+            if 'a' in self.keys_pressed:
                 self.player_tank.move("left")
-            if 'd' in self.keys_pressed or 'D' in self.keys_pressed:
+            if 'd' in self.keys_pressed:
                 self.player_tank.move("right")
-            if 'w' in self.keys_pressed or 'W' in self.keys_pressed:
+            if 'w' in self.keys_pressed:
                 self.player_tank.move("up")
-            if 's' in self.keys_pressed or 'S' in self.keys_pressed:
+            if 's' in self.keys_pressed:
                 self.player_tank.move("down")
             if 'space' in self.keys_pressed:
                 if len(self.player_tank.bullets) < 3:
-                    bullet = self.player_tank.shoot()
+                    self.player_tank.shoot()
                 self.keys_pressed.discard('space')
 
-            # ИИ компьютера
-            self.computer_tank.ai_move(self.player_tank)
+            # ИИ всех вражеских танков
+            for enemy_tank in self.enemy_tanks:
+                enemy_tank.ai_move(self.player_tank)
 
             # Проверка столкновений
             self.check_collisions()
+            # Проверка условий окончания игры
+            if self.check_game_over():
+                return
+            # Обновление счета (показываем количество живых врагов)
+            self.update_score_display()
 
-            # Продолжение игрового цикла
             if self.game_loop_running:
                 self.root.after(30, self.game_loop)
 
         except Exception as e:
-            print(f"Ошибка в игровом цикле: {e}")
-            import traceback
-            traceback.print_exc()
+            pass
+
     def create_tank_in_area(self, is_player=True):
         """Создает танк в указанной области без пересечения с препятствиями"""
-        max_attempts = 50  # Максимальное количество попыток найти свободное место
+        max_attempts = 50
 
         for attempt in range(max_attempts):
             if is_player:
                 # Игрок - левая половина экрана
-                x = random.randint(50, 400 - 25)
+                x = random.randint(50, 350)
                 y = random.randint(50, 550)
                 color = 'blue'
                 controls = ['a', 'd', 'w', 's', 'space']
             else:
-                # Компьютер - правая половина экрана
-                x = random.randint(400 + 25, 750)
+                # Враги - правая половина экрана, равномерно распределяем
+                x = random.randint(400, 750)
                 y = random.randint(50, 550)
-                color = 'red'
+                # Разные цвета для врагов для разнообразия
+                colors = ['red', 'darkred', 'maroon', 'firebrick', 'crimson']
+                color = colors[random.randint(0, len(colors) - 1)]
                 controls = ['Left', 'Right', 'Up', 'Down', 'Return']
 
             # Проверяем, не пересекается ли позиция с препятствиями
-            if not self.check_position_collision(x, y, 25):  # 25 - радиус танка
+            if not self.check_position_collision(x, y, 25):
+                # Для врагов дополнительно проверяем расстояние до других танков
+                if not is_player:
+                    too_close = False
+                    for existing_tank in self.enemy_tanks:
+                        if hasattr(existing_tank, 'x'):
+                            distance = ((x - existing_tank.x) ** 2 + (y - existing_tank.y) ** 2) ** 0.5
+                            if distance < 80:  # Минимальное расстояние между врагами
+                                too_close = True
+                                break
+                    if too_close:
+                        continue
+
                 return Tank(self.canvas, x, y, color, controls, is_computer=not is_player)
 
-        # Если не нашли свободное место после всех попыток, используем дефолтные позиции
+        # Резервные позиции
         if is_player:
             return Tank(self.canvas, 100, 100, 'blue', ['a', 'd', 'w', 's', 'space'])
         else:
-            return Tank(self.canvas, 700, 500, 'red', ['Left', 'Right', 'Up', 'Down', 'Return'], is_computer=True)
+            return Tank(self.canvas, 400 + random.randint(0, 350), random.randint(50, 550),
+                        'red', ['Left', 'Right', 'Up', 'Down', 'Return'], is_computer=True)
 
     def check_position_collision(self, x, y, radius):
         """Проверяет, пересекается ли позиция с каким-либо препятствием"""
@@ -235,8 +259,10 @@ class TankGame:
             self.keys_pressed.remove(event.keysym)
 
     def update_score_display(self):
+        """Обновление отображения счета"""
+        kills_to_win = 25 - self.player_score
         self.canvas.itemconfig(self.score_display,
-                               text=f"Игрок: {self.player_score} - Компьютер: {self.computer_score}")
+                               text=f"Убийств до победы: {kills_to_win} | Смертей: {self.computer_score}/10")
 
     def check_collisions(self):
         """Проверка всех столкновений"""
@@ -248,7 +274,7 @@ class TankGame:
                         tank.bullets.remove(bullet)
                     continue
 
-                # Проверка попадания в другой танк
+                # Проверка попадания в другие танки
                 for target_tank in self.tanks:
                     if target_tank != tank:
                         distance = ((bullet.x - target_tank.x) ** 2 +
@@ -259,25 +285,27 @@ class TankGame:
                                 tank.bullets.remove(bullet)
 
                             # Обновление счета
-                            if tank == self.player_tank:
+                            if tank == self.player_tank and target_tank in self.enemy_tanks:
                                 self.player_score += 1
-                            else:
+                                self.update_score_display()
+                                self.respawn_tank(target_tank)
+                                return
+                            elif tank in self.enemy_tanks and target_tank == self.player_tank:
                                 self.computer_score += 1
+                                self.update_score_display()
+                                self.respawn_tank(target_tank)
+                                return
 
-                            self.update_score_display()
-                            self.respawn_tank(target_tank)
-                            return
-
-        # Проверка столкновения танков друг с другом
-        distance_between_tanks = ((self.player_tank.x - self.computer_tank.x) ** 2 +
-                                  (self.player_tank.y - self.computer_tank.y) ** 2) ** 0.5
-        if distance_between_tanks < 30:  # радиус столкновения танков
-            # Игрок проигрывает очко при столкновении
-            self.computer_score += 1
-            self.update_score_display()
-            # Разводим танки в разные стороны
-            self.respawn_tank(self.player_tank)
-            self.respawn_tank(self.computer_tank)
+        # Проверка столкновения игрока с вражескими танками
+        for enemy_tank in self.enemy_tanks:
+            distance = ((self.player_tank.x - enemy_tank.x) ** 2 +
+                        (self.player_tank.y - enemy_tank.y) ** 2) ** 0.5
+            if distance < 30:  # радиус столкновения танков
+                self.computer_score += 1
+                self.update_score_display()
+                self.respawn_tank(self.player_tank)
+                self.respawn_tank(enemy_tank)
+                return
 
     def respawn_tank(self, tank):
         """Перемещает танк в случайную позицию в своей половине экрана"""
@@ -288,26 +316,56 @@ class TankGame:
                 new_x = random.randint(50, 350)
                 new_y = random.randint(50, 550)
             else:
-                new_x = random.randint(450, 750)
+                new_x = random.randint(400, 750)
                 new_y = random.randint(50, 550)
 
-            # Проверяем, что позиция свободна от препятствий и другого танка
+            # Проверяем, что позиция свободна от препятствий
             if not self.check_position_collision(new_x, new_y, 25):
-                # Проверяем, что не слишком близко к другому танку
-                other_tank = self.computer_tank if is_player else self.player_tank
-                distance_to_other = ((new_x - other_tank.x) ** 2 + (new_y - other_tank.y) ** 2) ** 0.5
-                if distance_to_other > 100:  # Минимальное расстояние между танками
-                    tank.x = new_x
-                    tank.y = new_y
-                    tank.update_position()
-                    return
+                # Для врагов проверяем расстояние до других врагов
+                if not is_player:
+                    too_close = False
+                    for other_enemy in self.enemy_tanks:
+                        if other_enemy != tank and hasattr(other_enemy, 'x'):
+                            distance = ((new_x - other_enemy.x) ** 2 + (new_y - other_enemy.y) ** 2) ** 0.5
+                            if distance < 60:
+                                too_close = True
+                                break
+                    if too_close:
+                        continue
 
-        # Резервная позиция
+                tank.x = new_x
+                tank.y = new_y
+                tank.update_position()
+                return
+
+        # Резервные позиции
         if is_player:
             tank.x, tank.y = 100, 100
         else:
-            tank.x, tank.y = 700, 500
+            tank.x, tank.y = 400 + random.randint(0, 350), random.randint(50, 550)
         tank.update_position()
+
+    def check_game_over(self):
+        """Проверка условий окончания игры"""
+        # Если игрок набрал 25 очков - победа
+        if self.player_score >= 25:
+            self.show_game_over("ПОБЕДА! Игрок уничтожил 25 врагов!")
+            return True
+
+        # Если компьютер набрал 10 очков - поражение
+        if self.computer_score >= 10:
+            self.show_game_over("ПОРАЖЕНИЕ! Враги победили!")
+            return True
+
+        return False
+
+    def show_game_over(self, message):
+        """Показывает сообщение об окончании игры"""
+        self.game_loop_running = False
+        self.canvas.create_text(400, 300, text=message,
+                                font=("Arial", 24), fill="white")
+        self.canvas.create_text(400, 350, text="Закройте окно для выхода",
+                                font=("Arial", 16), fill="white")
 
 
 # Запуск игры
