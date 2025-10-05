@@ -4,9 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="d589ae95-6e61-46d8-948b-7d91e614144c" name="Changes" comment="Добавлен ИИ врагу, пока что он 1">
+    <list default="true" id="d589ae95-6e61-46d8-948b-7d91e614144c" name="Changes" comment="Много врагов, изменена логика побед и поражений, буду дорабатывать ИИ">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/AnotherClass.py" beforeDir="false" afterPath="$PROJECT_DIR$/AnotherClass.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -101,7 +101,15 @@
       <option name="project" value="LOCAL" />
       <updated>1759671224473</updated>
     </task>
-    <option name="localTasksCounter" value="6" />
+    <task id="LOCAL-00006" summary="Много врагов, изменена логика побед и поражений, буду дорабатывать ИИ">
+      <option name="closed" value="true" />
+      <created>1759671979714</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1759671979714</updated>
+    </task>
+    <option name="localTasksCounter" value="7" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -120,6 +128,7 @@
     <MESSAGE value="Вторая рабочая версия, но не могу закрыть окно" />
     <MESSAGE value="Могу закрыть окно, буду дорабатывать противников" />
     <MESSAGE value="Добавлен ИИ врагу, пока что он 1" />
-    <option name="LAST_COMMIT_MESSAGE" value="Добавлен ИИ врагу, пока что он 1" />
+    <MESSAGE value="Много врагов, изменена логика побед и поражений, буду дорабатывать ИИ" />
+    <option name="LAST_COMMIT_MESSAGE" value="Много врагов, изменена логика побед и поражений, буду дорабатывать ИИ" />
   </component>
 </project>
