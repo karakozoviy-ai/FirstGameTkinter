@@ -239,6 +239,7 @@ class TankGame:
                                text=f"Игрок: {self.player_score} - Компьютер: {self.computer_score}")
 
     def check_collisions(self):
+        """Проверка всех столкновений"""
         # Проверка столкновений пуль с танками
         for tank in self.tanks:
             for bullet in list(tank.bullets):
@@ -267,32 +268,45 @@ class TankGame:
                             self.respawn_tank(target_tank)
                             return
 
+        # Проверка столкновения танков друг с другом
+        distance_between_tanks = ((self.player_tank.x - self.computer_tank.x) ** 2 +
+                                  (self.player_tank.y - self.computer_tank.y) ** 2) ** 0.5
+        if distance_between_tanks < 30:  # радиус столкновения танков
+            # Игрок проигрывает очко при столкновении
+            self.computer_score += 1
+            self.update_score_display()
+            # Разводим танки в разные стороны
+            self.respawn_tank(self.player_tank)
+            self.respawn_tank(self.computer_tank)
+
     def respawn_tank(self, tank):
         """Перемещает танк в случайную позицию в своей половине экрана"""
         is_player = (tank == self.player_tank)
 
         for attempt in range(20):
             if is_player:
-                # Игрок - левая половина экрана
-                new_x = random.randint(50, 400 - 25)
+                new_x = random.randint(50, 350)
                 new_y = random.randint(50, 550)
             else:
-                # Компьютер - правая половина экрана
-                new_x = random.randint(400 + 25, 750)
+                new_x = random.randint(450, 750)
                 new_y = random.randint(50, 550)
 
-            # Проверяем, что позиция свободна
+            # Проверяем, что позиция свободна от препятствий и другого танка
             if not self.check_position_collision(new_x, new_y, 25):
-                tank.x = new_x
-                tank.y = new_y
-                tank.update_position()
-                return
+                # Проверяем, что не слишком близко к другому танку
+                other_tank = self.computer_tank if is_player else self.player_tank
+                distance_to_other = ((new_x - other_tank.x) ** 2 + (new_y - other_tank.y) ** 2) ** 0.5
+                if distance_to_other > 100:  # Минимальное расстояние между танками
+                    tank.x = new_x
+                    tank.y = new_y
+                    tank.update_position()
+                    return
 
-        # Если не нашли свободное место, используем крайние позиции
+        # Резервная позиция
         if is_player:
-            tank.x, tank.y = 50, 50
+            tank.x, tank.y = 100, 100
         else:
-            tank.x, tank.y = 750, 550
+            tank.x, tank.y = 700, 500
         tank.update_position()
 
 

@@ -53,6 +53,64 @@ class Tank:
 
         self.update_position()
 
+    def get_free_directions(self):
+        """Возвращает список свободных направлений для движения"""
+        free_directions = []
+
+        # Проверяем все 4 направления
+        test_positions = {
+            "left": (self.x - self.speed, self.y),
+            "right": (self.x + self.speed, self.y),
+            "up": (self.x, self.y - self.speed),
+            "down": (self.x, self.y + self.speed)
+        }
+
+        for direction, (test_x, test_y) in test_positions.items():
+            # Проверяем границы экрана
+            if (20 <= test_x <= 780 and 20 <= test_y <= 580):
+                # Проверяем препятствия
+                if not self.check_obstacle_collision(test_x, test_y):
+                    free_directions.append(direction)
+
+        return free_directions
+
+    def is_player_in_sight(self, player_tank, angle_tolerance=15):
+        """Проверяет, находится ли игрок на прицеле"""
+        target_angle = self.calculate_angle_to_target(player_tank.x, player_tank.y)
+        angle_diff = abs((target_angle - self.direction + 180) % 360 - 180)
+
+        # Дополнительная проверка - нет ли препятствий между танками
+        if not self.has_clear_shot(player_tank):
+            return False
+
+        return angle_diff <= angle_tolerance
+
+    def has_clear_shot(self, player_tank):
+        """Проверяет, есть ли прямая видимость до игрока (нет препятствий)"""
+        # Проверяем несколько точек вдоль линии выстрела
+        steps = 10
+        for i in range(1, steps + 1):
+            t = i / steps
+            check_x = self.x + (player_tank.x - self.x) * t
+            check_y = self.y + (player_tank.y - self.y) * t
+
+            # Проверяем столкновение с препятствиями
+            for obstacle in self.canvas.obstacles:
+                coords = self.canvas.coords(obstacle)
+                if (coords[0] <= check_x <= coords[2] and
+                        coords[1] <= check_y <= coords[3]):
+                    return False
+
+        return True
+
+    def is_colliding_with_obstacle_or_wall(self):
+        """Проверяет, столкнулся ли танк с препятствием или стенкой"""
+        # Проверяем выход за границы
+        if self.x <= 20 or self.x >= 780 or self.y <= 20 or self.y >= 580:
+            return True
+
+        # Проверяем столкновение с препятствиями
+        return self.check_obstacle_collision(self.x, self.y)
 
     def check_obstacle_collision(self, x, y):
         """Проверка столкновения с препятствиями"""
@@ -128,6 +186,62 @@ class Tank:
         try:
             current_time = self.canvas.game.get_current_time()
 
+            # Если танк столкнулся с препятствием или стенкой - немедленно разворачиваемся
+            if self.is_colliding_with_obstacle_or_wall():
+                free_directions = self.get_free_directions()
+                if free_directions:
+                    chosen_direction = random.choice(free_directions)
+                    self.current_action = chosen_direction
+                    self.action_duration = 1000
+                    self.last_decision_time = current_time
+                    return chosen_direction
+
+            # Проверяем, находится ли игрок на линии с танком (горизонтально или вертикально)
+            is_on_same_line = self.is_player_on_line(player_tank)
+
+            # Если игрок на линии и мы не смотрим в его сторону - быстрый разворот и выстрел
+            if is_on_same_line and not self.is_player_in_sight(player_tank, angle_tolerance=30):
+                # Определяем нужное направление для разворота к игроку
+                target_angle = self.calculate_angle_to_target(player_tank.x, player_tank.y)
+                angle_diff = (target_angle - self.direction + 180) % 360 - 180
+
+                # Быстрый разворот
+                if abs(angle_diff) > 90:
+                    # Если нужно развернуться более чем на 90 градусов, выбираем кратчайший путь
+                    if angle_diff > 0:
+                        turn_action = "right"
+                    else:
+                        turn_action = "left"
+                else:
+                    # Малый разворот
+                    if angle_diff > 10:
+                        turn_action = "right"
+                    elif angle_diff < -10:
+                        turn_action = "left"
+                    else:
+                        turn_action = "shoot"  # Уже прицелились
+
+                if turn_action in ["left", "right"]:
+                    self.current_action = turn_action
+                    self.action_duration = 200  # Короткий разворот
+                    self.last_decision_time = current_time
+                    return turn_action
+                else:
+                    # Стреляем сразу после разворота
+                    if len(self.bullets) < 2 and current_time - self.last_shot_time > self.shot_cooldown:
+                        self.current_action = "shoot"
+                        self.action_duration = 500
+                        self.last_decision_time = current_time
+                        return "shoot"
+
+            # Если игрок на прицеле - стреляем и останавливаем движение
+            if self.is_player_in_sight(player_tank) and len(self.bullets) < 2:
+                if current_time - self.last_shot_time > self.shot_cooldown:
+                    self.current_action = "shoot"
+                    self.action_duration = 500
+                    self.last_decision_time = current_time
+                    return "shoot"
+
             # Если текущее действие еще длится, продолжаем его
             if (self.current_action and
                     current_time - self.last_decision_time < self.action_duration):
@@ -146,46 +260,60 @@ class Tank:
 
             actions = []
 
-            # Решение о стрельбе - повысим вероятность
-            if (abs(angle_diff) < 45 and distance < 400 and
-                    len(self.bullets) < 2 and random.random() < 0.5):  # Увеличили вероятность до 0.5
-                actions.append("shoot")
-
-            # Решение о движении
-            if distance > 250:  # Если далеко - приближаемся
-                if abs(angle_diff) > 30:  # Уменьшили порог для поворота
-                    # Сначала поворачиваемся к цели
+            # Тактика движения в зависимости от расстояния
+            if distance > 300:
+                if abs(angle_diff) > 30:
                     if angle_diff > 0:
                         actions.append("right")
                     else:
                         actions.append("left")
                 else:
-                    # Двигаемся вперед
                     actions.append("up")
-            else:  # Если близко - маневрируем
-                move_choice = random.choice(["up", "down", "left", "right"])
-                actions.append(move_choice)
 
-                # Чаще отступаем
-                if distance < 150 and random.random() < 0.6:
+            elif distance > 150:
+                if abs(angle_diff) > 45:
+                    if angle_diff > 0:
+                        actions.append("right")
+                    else:
+                        actions.append("left")
+                else:
+                    actions.extend(["up", "left", "right"])
+
+            else:
+                if distance < 100:
                     actions.append("down")
+                actions.extend(["left", "right", "up", "down"])
 
-            # Всегда добавляем "stay" как запасной вариант
-            actions.append("stay")
+            # Фильтруем действия - убираем те, которые ведут в препятствия
+            free_directions = self.get_free_directions()
+            valid_actions = [action for action in actions if action in free_directions]
 
-            # Выбираем случайное действие из доступных
-            chosen_action = random.choice(actions)
+            if not valid_actions and free_directions:
+                valid_actions = free_directions
 
-            # Установка длительности действия
-            self.action_duration = random.randint(500, 2000)  # Увеличили длительность
+            valid_actions.append("stay")
+
+            chosen_action = random.choice(valid_actions)
+
+            self.action_duration = random.randint(800, 1500)
             self.current_action = chosen_action
-
 
             return chosen_action
 
         except Exception as e:
-            print(f"Ошибка в ИИ: {e}")
             return "stay"
+
+    def is_player_on_line(self, player_tank, tolerance=40):
+        """Проверяет, находится ли игрок на одной линии с танком (горизонтально или вертикально)"""
+        # Горизонтальная линия (примерно одинаковый Y)
+        if abs(self.y - player_tank.y) < tolerance:
+            return True
+
+        # Вертикальная линия (примерно одинаковый X)
+        if abs(self.x - player_tank.x) < tolerance:
+            return True
+
+        return False
 
     def ai_move(self, player_tank):
         if not self.is_computer:
@@ -194,24 +322,15 @@ class Tank:
         try:
             action = self.ai_decision(player_tank)
 
-            if action and action != "stay":
-
-
-                if action == "left":
-                    self.move("left")
-                elif action == "right":
-                    self.move("right")
-                elif action == "up":
-                    self.move("up")
-                elif action == "down":
-                    self.move("down")
-                elif action == "shoot":
-                    bullet = self.shoot()
-
-
+            if action == "shoot":
+                # При стрельбе не двигаемся, только стреляем
+                bullet = self.shoot()
+            elif action and action != "stay":
+                # Двигаемся только если действие не "shoot" и не "stay"
+                self.move(action)
 
         except Exception as e:
-            print(f"Ошибка в движении ИИ: {e}")
+            pass
 
 
 class Bullet:
