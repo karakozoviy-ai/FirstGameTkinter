@@ -4,9 +4,8 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="d589ae95-6e61-46d8-948b-7d91e614144c" name="Changes" comment="Много врагов, изменена логика побед и поражений, буду дорабатывать ИИ">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/AnotherClass.py" beforeDir="false" afterPath="$PROJECT_DIR$/AnotherClass.py" afterDir="false" />
+    <list default="true" id="d589ae95-6e61-46d8-948b-7d91e614144c" name="Changes" comment="Доработан ИИ, следующее буду заниматься раскладкой на клавиатуре">
+      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -109,7 +108,15 @@
       <option name="project" value="LOCAL" />
       <updated>1759671979714</updated>
     </task>
-    <option name="localTasksCounter" value="7" />
+    <task id="LOCAL-00007" summary="Доработан ИИ, следующее буду заниматься раскладкой на клавиатуре">
+      <option name="closed" value="true" />
+      <created>1759675523358</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1759675523358</updated>
+    </task>
+    <option name="localTasksCounter" value="8" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -129,6 +136,7 @@
     <MESSAGE value="Могу закрыть окно, буду дорабатывать противников" />
     <MESSAGE value="Добавлен ИИ врагу, пока что он 1" />
     <MESSAGE value="Много врагов, изменена логика побед и поражений, буду дорабатывать ИИ" />
-    <option name="LAST_COMMIT_MESSAGE" value="Много врагов, изменена логика побед и поражений, буду дорабатывать ИИ" />
+    <MESSAGE value="Доработан ИИ, следующее буду заниматься раскладкой на клавиатуре" />
+    <option name="LAST_COMMIT_MESSAGE" value="Доработан ИИ, следующее буду заниматься раскладкой на клавиатуре" />
   </component>
 </project>

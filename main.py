@@ -47,7 +47,7 @@ class TankGame:
 
         # Инструкция
         self.instruction = self.canvas.create_text(400, 580,
-                                                   text="Управление: WASD - движение, SPACE - стрельба",
+                                                   text="Управление: WASD/ФЫВЦ - движение, SPACE - стрельба",
                                                    font=("Arial", 12),
                                                    fill="darkblue")
 
@@ -78,19 +78,19 @@ class TankGame:
             if not self.root.winfo_exists():
                 return
 
-            # Обработка движения игрока
-            if 'a' in self.keys_pressed:
+            # Обработка движения игрока (используем действия вместо клавиш)
+            if 'left' in self.keys_pressed:
                 self.player_tank.move("left")
-            if 'd' in self.keys_pressed:
+            if 'right' in self.keys_pressed:
                 self.player_tank.move("right")
-            if 'w' in self.keys_pressed:
+            if 'up' in self.keys_pressed:
                 self.player_tank.move("up")
-            if 's' in self.keys_pressed:
+            if 'down' in self.keys_pressed:
                 self.player_tank.move("down")
-            if 'space' in self.keys_pressed:
+            if 'shoot' in self.keys_pressed:
                 if len(self.player_tank.bullets) < 3:
                     self.player_tank.shoot()
-                self.keys_pressed.discard('space')
+                self.keys_pressed.discard('shoot')
 
             # ИИ всех вражеских танков
             for enemy_tank in self.enemy_tanks:
@@ -98,10 +98,12 @@ class TankGame:
 
             # Проверка столкновений
             self.check_collisions()
+
             # Проверка условий окончания игры
             if self.check_game_over():
                 return
-            # Обновление счета (показываем количество живых врагов)
+
+            # Обновление счета
             self.update_score_display()
 
             if self.game_loop_running:
@@ -209,33 +211,37 @@ class TankGame:
         """Настройка управления"""
         self.keys_pressed = set()
 
-        # Привязываем все клавиши через стандартные обработчики
+        # Привязываем по keycode (наиболее надежно)
         self.root.bind('<KeyPress>', self.on_key_press)
         self.root.bind('<KeyRelease>', self.on_key_release)
-
-        # Фокус на окно для получения событий клавиатуры
         self.root.focus_set()
 
-
     def on_key_press(self, event):
-        """Обработка нажатия клавиш"""
-        key = event.keysym
-        # Приводим к нижнему регистру для WASD
-        if key in ['A', 'D', 'W', 'S']:
-            key = key.lower()
+        """Обработка нажатия по keycode"""
+        # Keycodes для WASD и стрелок
+        keycode_to_action = {
+            65: 'left', 68: 'right', 87: 'up', 83: 'down',  # A, D, W, S
+            37: 'left', 39: 'right', 38: 'up', 40: 'down',  # Стрелки
+            32: 'shoot',  # Пробел
+            # Русская раскладка использует те же keycodes что и английская
+            # Ф -> A (65), Ы -> S (83), В -> D (68), Ц -> W (87)
+        }
 
-
-        self.keys_pressed.add(key)
+        action = keycode_to_action.get(event.keycode)
+        if action:
+            self.keys_pressed.add(action)
 
     def on_key_release(self, event):
-        """Обработка отпускания клавиш"""
-        key = event.keysym
-        # Приводим к нижнему регистру для WASD
-        if key in ['A', 'D', 'W', 'S']:
-            key = key.lower()
+        """Обработка отпускания по keycode"""
+        keycode_to_action = {
+            65: 'left', 68: 'right', 87: 'up', 83: 'down',
+            37: 'left', 39: 'right', 38: 'up', 40: 'down',
+            32: 'shoot',
+        }
 
-        if key in self.keys_pressed:
-            self.keys_pressed.remove(key)
+        action = keycode_to_action.get(event.keycode)
+        if action and action in self.keys_pressed:
+            self.keys_pressed.remove(action)
 
     def key_press_special(self, key):
         """Обработка нажатия специальных клавиш"""
